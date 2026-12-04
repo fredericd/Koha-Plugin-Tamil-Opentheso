@@ -1,6 +1,6 @@
 [% INCLUDE "$PLUGIN_DIR/head.tt" %]
 
-<style nonce="[% Koha.CSPNonce %]">
+<style nonce="[% Koha.CSPNonce | html %]">
 .markdown {
   font-size: 100%;
 }

@@ -22,7 +22,7 @@
      </a>
      <ul style="padding-top:10px;">
       <li><a href="?class=[% CLASS | uri %]&method=tool">Accueil </a></li>
-      <li><a href="?class=[% CLASS %]&method=tool&ws=fixark">Fix ARK</a></li>
+      <li><a href="?class=[% CLASS | uri %]&method=tool&ws=fixark">Fix ARK</a></li>
       <li><a href="?class=[% CLASS | uri %]&method=configure">Configuration</a></li>
      </ul>
     </ul>
