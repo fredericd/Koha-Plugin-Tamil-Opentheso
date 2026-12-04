@@ -14,9 +14,9 @@
   <tbody>
    [% FOREACH ark IN arks %]
     <tr>
-     <td>[% ark.from %]</td>
-     <td>[% ark.to %]</td>
-     <td>[% ark.bn.join(', ') %]</td>
+     <td>[% ark.from | html %]</td>
+     <td>[% ark.to | html %]</td>
+     <td>[% ark.bn.join(', ') | html %]</td>
     </tr>
    [% END %]
   </tbody>
@@ -48,13 +48,13 @@
 
 </ul>
 
-<form method="post">
- <input type="hidden" name="class" value="[% CLASS %]"/>
- <input type="hidden" name="method" value="[% METHOD %]"/>
+<form method="get">
+ <input type="hidden" name="class" value="[% CLASS | html %]"/>
+ <input type="hidden" name="method" value="[% METHOD | html %]"/>
  <input type="hidden" name="ws" value="fixark"/>
 
  <p>Listes de modifications à effectuer :</p>
- <pre><textarea id="arktobn" name="arktobn" rows="20" cols="120">[% arktob %]</textarea></pre>
+ <pre><textarea id="arktobn" name="arktobn" rows="20" cols="120">[% arktob | html %]</textarea></pre>
 
  <label for="confirm">Confirmer le traitement: </label>
  <input id="confirm" type="checkbox" name="confirm" size="15" value="1" />
