@@ -2,6 +2,14 @@
 
   const ot = {};
 
+// Échappement HTML des données venant d'Opentheso ou de la configuration,
+// pour le texte comme pour les valeurs d'attributs
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+));
+// Définitions et notes peuvent contenir du HTML (<p>…) : on n'en garde que le texte
+const textOf = (s) => new DOMParser().parseFromString(String(s ?? ''), 'text/html').body.textContent;
+
 function pageCatalogUpdate() {
   ot.selection = {};
   // On charge les éléments externes
@@ -42,7 +50,7 @@ function pageCatalogUpdate() {
     e.preventDefault();
     selectTab(e.currentTarget.hash);
   });
-  const options = fields.map(f => `<option value="${f.tag}">${f.name}</option>`).join("\n");
+  const options = fields.map(f => `<option value="${esc(f.tag)}">${esc(f.name)}</option>`).join("\n");
   $('#addbibliotabs .tab-content').append(`
     <div id="tab99XX_panel" role="tabpanel" aria-labelledby="opentheso-tab" class="tab-pane">
       <div id="idxOpentheso">
@@ -132,11 +140,6 @@ function pageCatalogUpdate() {
     const ark = $(this).attr("ark");
     const url = `${ot.c.pertag[tag].server}/api/ark:/${ark}`;
     window.open(url, '_blank');
-  });
-  $('#opentheso_open').click(function(){
-    $("#idxOpentheso").jqxWindow({
-      width: 900, height: 900, isModal: true
-    }).show();
   });
   // Recherche automatique : lancée SEARCH_DELAY ms après la dernière frappe,
   // dès SEARCH_MIN_LENGTH caractères ; Entrée la lance immédiatement.
@@ -255,9 +258,9 @@ function pageCatalogUpdate() {
           <input type="text" name="tag_${tag}_indicator1_${iTag}" value=" " />
           <input type="text" name="tag_${tag}_indicator2_${iTag}" value=" " />
           <input type="text" name="tag_${tag}_code_${ark}_${iTag}_1" value="${ark}" />
-          <input type="text" name="tag_${tag}_subfield_${ark}_${iTag}_1" value="${term.ark}" />
+          <input type="text" name="tag_${tag}_subfield_${ark}_${iTag}_1" value="${esc(term.ark)}" />
           <input type="text" name="tag_${tag}_code_a_${iTag}_2" value="a" />
-          <input type="text" name="tag_${tag}_subfield_a_${iTag}_2" value="${term.term}" />
+          <input type="text" name="tag_${tag}_subfield_a_${iTag}_2" value="${esc(term.term)}" />
         `);
         iTag++;
       });
@@ -296,7 +299,7 @@ function displaySelection() {
     if (selection[tag] === undefined) return;
     html.push(`
       <div class="microtheso">
-        <h1>${field.name}</h1>
+        <h1>${esc(field.name)}</h1>
     `);
     selection[tag].forEach((term) => {
       html.push(getHtmlTerm(term, tag, 'remove'));
@@ -311,45 +314,44 @@ function displaySelection() {
 
 
 function getHtmlTerm(term, tag, action) {
-  let html = [];
-  let tooltip = [];
+  // L'info-bulle est du HTML (option html de Bootstrap) : chaque donnée y est
+  // échappée, puis l'info-bulle entière l'est à son tour pour l'attribut title
+  const tooltip = [];
   tooltip.push('<p>');
   term.paths.forEach((path) => {
-    let p = [...path];
+    const p = path.map(esc);
     p[p.length-1] = "<b style='text-decoration: underline;'>" + p[p.length-1] + '</b>';
-    tooltip.push(`<i class='fa fa-home' aria-hidden='true'></i> ${p.join(' > ')}`)
+    tooltip.push(`<i class='fa fa-home' aria-hidden='true'></i> ${p.join(' &gt; ')}`);
   });
   tooltip.push('</p>');
   if (term.trads) {
     tooltip.push(
       '<p><b>TRADUCTION</b> : ' +
-      Object.keys(term.trads).sort().map(lang => `(${lang}): ${term.trads[lang]}`).join(' — ') +
+      Object.keys(term.trads).sort().map(lang => `(${esc(lang)}): ${esc(term.trads[lang])}`).join(' — ') +
       '</p>'
     );
   }
   if (term.syno) {
-    tooltip.push(`<p><b>VARIANTE</b> : ${term.syno.join(' • ')}</p>`);
+    tooltip.push(`<p><b>VARIANTE</b> : ${term.syno.map(esc).join(' • ')}</p>`);
   }
   if (term.definition) {
-    tooltip.push(`<p><b>DÉFINITION</b> : ${term.definition.join(' • ')}</p>`);
+    tooltip.push(`<p><b>DÉFINITION</b> : ${term.definition.map(d => esc(textOf(d))).join(' • ')}</p>`);
   }
   if (term.note) {
-    tooltip.push(`<p><b>NOTE</b> : ${term.note.join(' • ').replace(/"/g, '\"')}</p>`);
+    tooltip.push(`<p><b>NOTE</b> : ${term.note.map(n => esc(textOf(n))).join(' • ')}</p>`);
   }
-  tooltip = tooltip.join('').replaceAll('"', "''");
-  let icon = action === 'select' ? 'fa-plus-circle' : 'fa-minus-circle';
-  html.push(`
+  const icon = action === 'select' ? 'fa-plus-circle' : 'fa-minus-circle';
+  return `
     <p>
-      <span class="opentheso_${action}" ark="${term.ark}" tag="${tag}">
+      <span class="opentheso_${action}" ark="${esc(term.ark)}" tag="${esc(tag)}">
         <i class='fa ${icon}' title='OK'></i>
       </span>
       <span class="opentheso_term">
-        <a class="ark" data-toggle="tooltip" data-bs-toggle="tooltip" data-placement="right" data-bs-placement="right" title="${tooltip}">${term.term}</a>
+        <a class="ark" data-toggle="tooltip" data-bs-toggle="tooltip" data-placement="right" data-bs-placement="right" title="${esc(tooltip.join(''))}">${esc(term.term)}</a>
       </span>
-      <span class="opentheso_see" tag="${tag}" ark="${term.ark}"></span>
+      <span class="opentheso_see" tag="${esc(tag)}" ark="${esc(term.ark)}"></span>
     </p>
-  `);
-  return html.join("\n");
+  `;
 }
 
 
@@ -415,8 +417,8 @@ function pageOpacDetail() {
         retrievedTagsCount++;
         let html = [];
         html.push(`
-          <div id="opentheso-${tag}" class="opentheso-field">
-            <h1>${field.name}</h1>
+          <div id="opentheso-${esc(tag)}" class="opentheso-field">
+            <h1>${esc(field.name)}</h1>
         `);
         terms.forEach((paths) => {
           const allArks = paths.map(p => p.arkId);
@@ -426,10 +428,10 @@ function pageOpacDetail() {
           html.push(`
             <div class="opentheso-term">
               <h2>
-                <a href="${searchBase}${term.arkId}" target="_blank">
-                  ${term.label}
+                <a href="${esc(searchBase + term.arkId)}" target="_blank">
+                  ${esc(term.label)}
                 </a>
-                <span class="ark-count ark-${term.arkId.replace(/\//g, '-')}">0</span>
+                <span class="ark-count ark-${esc(term.arkId.replace(/\//g, '-'))}">0</span>
               </h2>
               <ul>
           `);
@@ -437,7 +439,7 @@ function pageOpacDetail() {
             html.push(`
               <li>
                 <b>Synonymes: </b>
-                ${term.altLabel.join(' ; ')}
+                ${term.altLabel.map(esc).join(' ; ')}
               </li>
             `);
           }
@@ -445,7 +447,7 @@ function pageOpacDetail() {
             html.push(`
               <li>
                 <b>Définition: </b>
-                ${term.definition.join(' ')}
+                ${term.definition.map(d => esc(textOf(d))).join(' ')}
               </li>
             `);
           }
@@ -454,7 +456,7 @@ function pageOpacDetail() {
             html.push(`
               <li>
                 <b>Traduction: </b>
-                ${Object.keys(labels).sort().map(lang => lang + ': ' + labels[lang]).join(' ; ')}
+                ${Object.keys(labels).sort().map(lang => esc(lang) + ': ' + esc(labels[lang])).join(' ; ')}
               </li>
             `);
           }
@@ -470,7 +472,7 @@ function pageOpacDetail() {
               const linkDown = i !== max-1
                 ? `
                   <a
-                    href="${searchBase}${arkQueryDown}"
+                    href="${esc(searchBase + arkQueryDown)}"
                     title="Tous les termes vers le bas"
                     target="_blank"
                   >
@@ -480,7 +482,7 @@ function pageOpacDetail() {
               const linkTop = i > 0
                 ? `
                   <a
-                    href="${searchBase}${arkQueryTop}"
+                    href="${esc(searchBase + arkQueryTop)}"
                     title="Tous les termes vers le haut"
                     target="_blank"
                   >
@@ -490,8 +492,8 @@ function pageOpacDetail() {
               const linkTree = i > 0
                 ? `
                   <span
-                    ark="${t.arkId}"
-                    tag="${tag}"
+                    ark="${esc(t.arkId)}"
+                    tag="${esc(tag)}"
                     class="opentheso-tree-search"
                     title="Tous les termes de l'arbre"
                   >
@@ -500,10 +502,10 @@ function pageOpacDetail() {
                 : '';
               html.push(`
                 <div class="opentheso-hierarchie-${i}">
-                  <a href="${searchBase}${t.arkId}" target="_blank">
-                    ${t.label}
+                  <a href="${esc(searchBase + t.arkId)}" target="_blank">
+                    ${esc(t.label)}
                   </a>
-                  <span class="ark-count ark-${t.arkId.replace(/\//g, '-')}">0</span>
+                  <span class="ark-count ark-${esc(t.arkId.replace(/\//g, '-'))}">0</span>
                   ${linkTop}
                   ${linkDown}
                   ${linkTree}
