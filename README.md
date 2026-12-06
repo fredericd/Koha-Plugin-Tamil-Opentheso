@@ -58,7 +58,7 @@ Zebra n'est pas supporté.
 
 **📁 TÉLÉCHARGEMENT** — Récupérez sur le site [Tamil](https://www.tamil.fr)
 l'archive de l'Extension **[Tamil
-Opentheso](https://www.tamil.fr/download/koha-plugin-tamil-opentheso-1.1.2.kpz)**.
+Opentheso](https://www.tamil.fr/download/koha-plugin-tamil-opentheso-1.1.3.kpz)**.
 
 Dans l'interface pro de Koha, allez dans `Outils > Outils de Plugins`. Cliquez
 sur Télécharger un plugin. Choisissez l'archive **téléchargée** à l'étape
@@ -297,6 +297,13 @@ Il contient une section de recherche et une section d'affichage.
 
 ## VERSIONS
 
+* **1.1.3** / décembre 2026 — Échappement des données venant d'Opentheso
+  (libellés, synonymes, traductions, définitions, notes) en catalogage et à
+  l'OPAC : un `<`, un `&` ou des guillemets dans un terme ne cassent plus
+  l'affichage ; les définitions et notes en HTML sont affichées en texte ;
+  en catalogage, un libellé contenant des guillemets n'est plus tronqué à
+  l'enregistrement de la notice ; filtres d'échappement dans les gabarits du
+  plugin ; suppression du code mort `jqxWindow`
 * **1.1.2** / décembre 2026 — Catalogage : la recherche dans les thesaurus
   part automatiquement pendant la saisie (300 ms après la dernière frappe,
   dès 3 caractères), sans avoir à appuyer sur Entrée ; Échap vide les
