@@ -20,11 +20,11 @@ our $metadata = {
     description     => 'Intégration de Opentheso à Koha',
     author          => 'Tamil s.a.r.l.',
     date_authored   => '2023-01-27',
-    date_updated    => "2026-12-01",
+    date_updated    => "2026-12-06",
     minimum_version => '23.11.00.000',
     maximum_version => undef,
     copyright       => '2023',
-    version         => '1.1.1',
+    version         => '1.1.2',
 };
 
 

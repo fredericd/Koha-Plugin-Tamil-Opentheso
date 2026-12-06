@@ -58,7 +58,7 @@ Zebra n'est pas supporté.
 
 **📁 TÉLÉCHARGEMENT** — Récupérez sur le site [Tamil](https://www.tamil.fr)
 l'archive de l'Extension **[Tamil
-Opentheso](https://www.tamil.fr/download/koha-plugin-tamil-opentheso-1.1.1.kpz)**.
+Opentheso](https://www.tamil.fr/download/koha-plugin-tamil-opentheso-1.1.2.kpz)**.
 
 Dans l'interface pro de Koha, allez dans `Outils > Outils de Plugins`. Cliquez
 sur Télécharger un plugin. Choisissez l'archive **téléchargée** à l'étape
@@ -297,6 +297,11 @@ Il contient une section de recherche et une section d'affichage.
 
 ## VERSIONS
 
+* **1.1.2** / décembre 2026 — Catalogage : la recherche dans les thesaurus
+  part automatiquement pendant la saisie (300 ms après la dernière frappe,
+  dès 3 caractères), sans avoir à appuyer sur Entrée ; Échap vide les
+  résultats ; une recherche plus récente annule la précédente ; changer de
+  thesaurus ou de langue relance la recherche
 * **1.1.1** / décembre 2026 — Indexation Elasticsearch opérationnelle sous
   Koha 25.11 : la fonction d'enrichissement de l'index devient le hook
   `elasticsearch_to_document` (elle s'appelait `marc_record_to_document` et
