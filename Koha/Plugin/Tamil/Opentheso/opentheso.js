@@ -138,63 +138,103 @@ function pageCatalogUpdate() {
       width: 900, height: 900, isModal: true
     }).show();
   });
-  $('#idxOpentheso .search').keypress(function(e) {
-    if (e.which == 27) {
+  // Recherche automatique : lancée SEARCH_DELAY ms après la dernière frappe,
+  // dès SEARCH_MIN_LENGTH caractères ; Entrée la lance immédiatement.
+  const SEARCH_DELAY = 300;
+  const SEARCH_MIN_LENGTH = 3;
+  let searchTimer;
+  let searchRequest;
+  let lastSearch = '';
+
+  const search = function(force) {
+    clearTimeout(searchTimer);
+    const value = $('#idxOpentheso .search').val().trim();
+    const tag = $('#selectedOpentheso').val();
+    const allLangs = $('#ToutesLanguesOpentheso').prop('checked');
+    const key = `${tag}|${allLangs}|${value}`;
+    if (value.length < SEARCH_MIN_LENGTH) {
+      // Texte trop court : on abandonne la requête en cours et on vide les résultats
+      if (searchRequest) searchRequest.abort();
+      $('#idxOpentheso .search').removeClass('searching');
       $('#idxOpentheso .result').html('');
-      e.preventDefault();
-    } else if (e.which === 13) {
-      e.preventDefault();
-      const value = $(this).val();
-      if (value.length < 2) { return; }
-      let tag = $('#selectedOpentheso').val();
-      const field = pertag[tag];
-      const lang = field.lang || 'fr';
-      let selectedLang = $('#ToutesLanguesOpentheso').prop("checked") ? '' : `&lang=${lang}`;
-      let url = `${field.server}/api/searchwidget?q=${value}${selectedLang}&theso=${field.theso}&format=full`;
-      if (field.group) {
-        url = url + `&group=${field.group}`;
-      }
-      const html = [];
-      $('#idxOpentheso .search').addClass('searching');
-      $('#idxOpentheso .result').html("");
-      $.getJSON (url, function(paths) {
-        const pathPerTerm = {};
-        if (Array.isArray(paths)) {
-          paths.forEach((path) => {
-            const last = path[path.length-1];
-            const ark = last.arkId;
-            let term = pathPerTerm[ark];
-            if (term === undefined) {
-              term = pathPerTerm[ark] = {
-                ark,
-                term: last.label,
-                syno: last.altLabel,
-                definition: last.definition,
-                note: last.scopeNote,
-                paths: []
-              };
-              if (last.labels) term.trads = last.labels;
-            }
-            const p = [];
-            for (let i=0; i < path.length; i++) {
-              p.push(path[i].label);
-            }
-            term.paths.push(p);
-          });
-        }
-        $('#idxOpentheso .search').removeClass('searching');
-        currPathPerTerm = pathPerTerm;
-        Object.keys(pathPerTerm).forEach((ark) => {
-          const term = pathPerTerm[ark];
-          html.push(getHtmlTerm(term, tag, 'select'));
-        });
-        $('#idxOpentheso .result').html(html.join("\n"));
-        initTooltips();
-      }).fail(function(){
-        $('#idxOpentheso .search').removeClass('searching');
-      });
+      lastSearch = '';
+      return;
     }
-  });
+    if (!force && key === lastSearch) return;
+    lastSearch = key;
+    // Une réponse lente ne doit pas écraser le résultat d'une recherche plus récente
+    if (searchRequest) searchRequest.abort();
+    const field = pertag[tag];
+    const lang = field.lang || 'fr';
+    const selectedLang = allLangs ? '' : `&lang=${lang}`;
+    let url = `${field.server}/api/searchwidget?q=${encodeURIComponent(value)}${selectedLang}&theso=${field.theso}&format=full`;
+    if (field.group) {
+      url = url + `&group=${field.group}`;
+    }
+    const html = [];
+    $('#idxOpentheso .search').addClass('searching');
+    $('#idxOpentheso .result').html("");
+    searchRequest = $.getJSON(url, function(paths) {
+      const pathPerTerm = {};
+      if (Array.isArray(paths)) {
+        paths.forEach((path) => {
+          const last = path[path.length-1];
+          const ark = last.arkId;
+          let term = pathPerTerm[ark];
+          if (term === undefined) {
+            term = pathPerTerm[ark] = {
+              ark,
+              term: last.label,
+              syno: last.altLabel,
+              definition: last.definition,
+              note: last.scopeNote,
+              paths: []
+            };
+            if (last.labels) term.trads = last.labels;
+          }
+          const p = [];
+          for (let i=0; i < path.length; i++) {
+            p.push(path[i].label);
+          }
+          term.paths.push(p);
+        });
+      }
+      $('#idxOpentheso .search').removeClass('searching');
+      currPathPerTerm = pathPerTerm;
+      Object.keys(pathPerTerm).forEach((ark) => {
+        const term = pathPerTerm[ark];
+        html.push(getHtmlTerm(term, tag, 'select'));
+      });
+      $('#idxOpentheso .result').html(html.join("\n"));
+      initTooltips();
+    }).fail(function(jqXHR, textStatus) {
+      // Requête annulée par une recherche plus récente : rien à faire
+      if (textStatus === 'abort') return;
+      $('#idxOpentheso .search').removeClass('searching');
+      lastSearch = ''; // permet de relancer la même recherche
+    });
+  };
+
+  $('#idxOpentheso .search')
+    .on('input', function() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(search, SEARCH_DELAY);
+    })
+    .on('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault(); // ne pas soumettre le formulaire de catalogage
+        search(true);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        clearTimeout(searchTimer);
+        if (searchRequest) searchRequest.abort();
+        $('#idxOpentheso .search').removeClass('searching');
+        $('#idxOpentheso .result').html('');
+        lastSearch = '';
+      }
+    });
+  // Changer de thesaurus ou de langue relance la recherche en cours
+  $('#selectedOpentheso, #ToutesLanguesOpentheso').on('change', () => search());
 
   // Alimentation des <input> avec les termes/id Opentheso quand le formulaire
   // est envoyé
