@@ -98,7 +98,9 @@ sub tool {
 		if ($ws eq 'fixark') {
             $template = $self->get_template({ file => 'fixark.tt' });
             if (my @arktobn = $cgi->multi_param('arktobn')) {
-                my $confirm = $cgi->multi_param('confirm');
+                # Les notices ne sont modifiées que sur un POST : le jeton CSRF n'est
+                # vérifié par Koha que pour les POST, un GET avec confirm=1 est ignoré
+                my $confirm = $cgi->request_method eq 'POST' && $cgi->param('confirm');
                 my $arks = $self->fix_ark($arktobn[0], $confirm);
                 $template->param( arks => $arks );
             }

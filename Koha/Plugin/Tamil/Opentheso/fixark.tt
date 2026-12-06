@@ -48,7 +48,8 @@
 
 </ul>
 
-<form method="get">
+<form method="post">
+ [% INCLUDE 'csrf-token.inc' %]
  <input type="hidden" name="class" value="[% CLASS | html %]"/>
  <input type="hidden" name="method" value="[% METHOD | html %]"/>
  <input type="hidden" name="ws" value="fixark"/>
